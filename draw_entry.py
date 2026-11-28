@@ -123,13 +123,13 @@ def scene_wellington(d, x, y, w, h):
     flat = []
     for name, n, col in parties:
         flat += [col] * n
-    d.line([cx - 60, cy, cx + 60, cy], fill=NAVY, width=2)
+    d.line([cx - 64, cy, cx + 64, cy], fill=NAVY, width=2)
     for ri, count in enumerate(rows):
-        R = 16 + ri * 10
+        R = 16 + ri * 11
         for k in range(count):
             ang = math.pi * (1 - (k + 0.5) / count)
             px = cx + R * math.cos(ang)
-            py = cy - R * math.sin(ang) * 0.55
+            py = cy - R * math.sin(ang) * 0.64
             col = flat[idx % len(flat)]
             idx += 1
             d.ellipse([px - 2.6, py - 2.6, px + 2.6, py + 2.6], fill=col)
