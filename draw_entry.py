@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the Sum 27 Round 5 fixed broadsheet: 42 stories from Friday 27 Nov 2026.
+"""Draw the Sum 27 Round 5 fixed broadsheet: 43 stories from Friday 27 Nov 2026.
 
 Build-time program only. Renders the square 1024x1024 page and saves it as
 entry.png next to this file. Run:  python3 draw_entry.py
@@ -271,15 +271,62 @@ def scene_court(d, x, y, w, h, leaf=False):
                 fill=(120, 80, 40))
 
 def scene_gaza(d, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(246, 200, 140))
-    # low sun in the gap between place name and badge
-    d.ellipse([x + 96, y + 2, x + 116, y + 22], fill=(250, 220, 150))
-    for i, (bx0, bh) in enumerate([(8, 26), (34, 34), (62, 22), (92, 30), (122, 24)]):
-        d.rectangle([x + bx0, y + h - bh, x + bx0 + 22, y + h], fill=(90, 70, 55))
-        d.polygon([(x + bx0, y + h - bh), (x + bx0 + 11, y + h - bh - 8),
-                   (x + bx0 + 22, y + h - bh)], fill=(70, 55, 42))
-    for sx, sy, r in [(x + 50, y + 12, 8), (x + 66, y + 8, 10), (x + 110, y + 14, 7)]:
-        d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(140, 130, 120))
+    # layered dusk sky: deep orange up top fading to pale gold at the horizon
+    top_c = (228, 112, 34)
+    bot_c = (252, 216, 140)
+    for yy in range(h):
+        f = yy / max(h - 1, 1)
+        col = tuple(int(top_c[i] + (bot_c[i] - top_c[i]) * f) for i in range(3))
+        d.line([x, y + yy, x + w, y + yy], fill=col)
+    # low sun with a soft halo, bottom-right corner, well clear of the badge
+    sx, sy = x + w - 14, y + h - 10
+    d.ellipse([sx - 11, sy - 11, sx + 11, sy + 11], fill=(252, 228, 164))
+    d.ellipse([sx - 7, sy - 7, sx + 7, sy + 7], fill=(250, 198, 108))
+    # skyline: (left, width, height, roof) — flat, pitched, or broken top
+    towers = [
+        (2, 18, 16, "flat"), (22, 20, 22, "pitched"), (44, 18, 14, "broken"),
+        (64, 20, 26, "flat"), (86, 20, 30, "flat"), (108, 18, 20, "pitched"),
+        (128, 20, 17, "flat"), (150, 18, 12, "flat"),
+    ]
+    shades = [(96, 74, 58), (78, 60, 48), (110, 84, 62), (70, 55, 45)]
+    for i, (bx, bw, bh, roof) in enumerate(towers):
+        col = shades[i % len(shades)]
+        base = y + h
+        top_y = base - bh
+        if roof == "broken":
+            # jagged broken top edge on the damaged building
+            d.polygon([(x + bx, base), (x + bx, top_y + 4), (x + bx + 5, top_y),
+                       (x + bx + 9, top_y + 5), (x + bx + 13, top_y + 1),
+                       (x + bx + bw, top_y + 6), (x + bx + bw, base)], fill=col)
+        else:
+            d.rectangle([x + bx, top_y, x + bx + bw, base], fill=col)
+            if roof == "pitched":
+                d.polygon([(x + bx, top_y), (x + bx + bw // 2, top_y - 6),
+                           (x + bx + bw, top_y)], fill=(58, 46, 38))
+        # windows in rows, a few of them lit
+        start = top_y + (8 if roof == "broken" else 5)
+        for wy in range(start, base - 4, 6):
+            for wx in range(bx + 4, bx + bw - 3, 6):
+                lit = (wx * 7 + wy * 3 + i) % 5 == 0
+                d.rectangle([x + wx, wy, x + wx + 2, wy + 3],
+                            fill=(240, 200, 100) if lit else (52, 42, 34))
+    # thin antenna on the tallest tower
+    d.line([x + 96, y + h - 30, x + 96, y + h - 36], fill=(60, 48, 40), width=1)
+    # rubble mounds and scattered debris blocks along the base
+    for rx, rw, rh in [(30, 16, 4), (70, 12, 3), (118, 14, 4), (156, 10, 3)]:
+        d.polygon([(x + rx, y + h), (x + rx + rw // 2, y + h - rh),
+                   (x + rx + rw, y + h)], fill=(88, 72, 58))
+    for dx0, dy0 in [(24, 36), (58, 37), (104, 36), (140, 37)]:
+        d.rectangle([x + dx0, y + dy0, x + dx0 + 4, y + dy0 + 3], fill=(70, 58, 46))
+    # two thin wispy smoke columns rising from central rooftops only —
+    # kept clear of the place name (top-left) and the badge (top-right)
+    for cx0, y0, y1 in [(74, 14, 2), (117, 20, 8)]:
+        for k in range(4):
+            yy = y0 - (y0 - y1) * k / 3
+            xx = cx0 + (k % 2) * 2 - 1
+            r = 2 + (k % 2)
+            d.ellipse([x + xx - r, y + yy - r, x + xx + r, y + yy + r],
+                      fill=(168, 158, 148))
 
 def scene_sub(d, x, y, w, h):
     d.rectangle([x, y, x + w, y + h], fill=(70, 120, 160))
@@ -550,6 +597,7 @@ ALSO_ON = [
     (40, "CR", "San José", "Costa Rica bars UN envoy Albanese (AJ)"),
     (41, "PR", "San Juan", "Thousands join “outrage” protest (AP)"),
     (42, "CD", "Lubero", "Uganda to pull troops from DR Congo town (UPDF)"),
+    (43, "PK", "Karachi", "Collapse toll rises to 8, 10 missing (AFP)"),
 ]
 
 NUMBERS = [
@@ -568,7 +616,7 @@ TIMELINE = [
 ]
 
 REGIONS = [("EUROPE", 17, NAVY), ("MIDDLE EAST", 3, (140, 43, 43)),
-           ("AFRICA", 4, GREEN), ("ASIA", 4, TEAL), ("AMERICAS", 9, MAROON),
+           ("AFRICA", 4, GREEN), ("ASIA", 5, TEAL), ("AMERICAS", 9, MAROON),
            ("OCEANIA", 3, BLUE), ("WORLD", 2, PURPLE)]
 
 DATE_TITLE = ("DATE CHECK — Every story on this page happened or was first "
@@ -605,7 +653,7 @@ def main():
     # ---- top strip
     d.rectangle([0, 0, 1024, 26], fill=NAVY)
     d.text((M, 6), "THE WORLD IN ONE DAY", font=sans(13, bold=True), fill=GOLD_LT)
-    rt = "42 STORIES · 7 REGIONS · ALL FROM THIS ONE DAY"
+    rt = "43 STORIES · 7 REGIONS · ALL FROM THIS ONE DAY"
     d.text((1024 - M - d.textlength(rt, font=sans(11, bold=True)), 7), rt,
            font=sans(11, bold=True), fill=WHITE)
 
