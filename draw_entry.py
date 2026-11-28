@@ -116,19 +116,20 @@ def scene_wellington(d, x, y, w, h):
                ("NZ First", 12, (31, 31, 31)), ("Labour", 36, (216, 42, 32)),
                ("Greens", 17, (58, 158, 77)), ("TPM", 5, (122, 31, 31)),
                ("Opportunity", 7, (42, 165, 160))]
-    cx, cy = x + w // 2, y + h - 8
+    cx, cy = x + w // 2, y + h - 28
     rows = [16, 24, 30, 32, 28]
     idx = 0
     import math
     flat = []
     for name, n, col in parties:
         flat += [col] * n
+    d.line([cx - 60, cy, cx + 60, cy], fill=NAVY, width=2)
     for ri, count in enumerate(rows):
-        R = 18 + ri * 11
+        R = 16 + ri * 10
         for k in range(count):
             ang = math.pi * (1 - (k + 0.5) / count)
             px = cx + R * math.cos(ang)
-            py = cy - R * math.sin(ang) * 0.82
+            py = cy - R * math.sin(ang) * 0.55
             col = flat[idx % len(flat)]
             idx += 1
             d.ellipse([px - 2.6, py - 2.6, px + 2.6, py + 2.6], fill=col)
