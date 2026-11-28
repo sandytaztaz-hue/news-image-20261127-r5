@@ -111,28 +111,53 @@ def scene_wellington(d, x, y, w, h):
     """Parliament hemicycle: seat dots split by party."""
     d.rectangle([x, y, x + w, y + h], fill=(214, 228, 240))
     d.rectangle([x, y, x + w, y + 26], fill=(186, 205, 224))
-    # hemicycle arcs of dots
+    # hemicycle arcs of dots — supersampled smooth round dots, placed at
+    # equal arc-length steps (no diamonds, no overlap, no side bunching)
     parties = [("National", 40, (43, 94, 167)), ("ACT", 13, (242, 197, 0)),
                ("NZ First", 12, (31, 31, 31)), ("Labour", 36, (216, 42, 32)),
                ("Greens", 17, (58, 158, 77)), ("TPM", 5, (122, 31, 31)),
                ("Opportunity", 7, (42, 165, 160))]
     cx, cy = x + w // 2, y + h - 28
-    rows = [16, 24, 30, 32, 28]
-    idx = 0
     import math
     flat = []
     for name, n, col in parties:
         flat += [col] * n
     d.line([cx - 64, cy, cx + 64, cy], fill=NAVY, width=2)
+    # counts per arc proportional to arc length -> uniform ~3.8 px spacing
+    rows = [11, 18, 26, 34, 41]  # 130 seats
+    SS, R_DOT = 4, 1.6
+    tile = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    idx = 0
     for ri, count in enumerate(rows):
         R = 16 + ri * 11
+        b = R * 0.64
+        # sample the half-ellipse densely, then walk equal arc-length steps
+        N = 720
+        pts = [(R * math.cos(math.pi * (1 - i / N)),
+                b * math.sin(math.pi * (1 - i / N))) for i in range(N + 1)]
+        cum = [0.0]
+        for i in range(1, N + 1):
+            cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0],
+                                            pts[i][1] - pts[i - 1][1]))
+        total = cum[-1]
+        j = 0
         for k in range(count):
-            ang = math.pi * (1 - (k + 0.5) / count)
-            px = cx + R * math.cos(ang)
-            py = cy - R * math.sin(ang) * 0.64
+            s = total * (k + 0.5) / count
+            while j < N and cum[j + 1] < s:
+                j += 1
+            seg = cum[j + 1] - cum[j] or 1.0
+            f = (s - cum[j]) / seg
+            ox = pts[j][0] + f * (pts[j + 1][0] - pts[j][0])
+            oy = pts[j][1] + f * (pts[j + 1][1] - pts[j][1])
             col = flat[idx % len(flat)]
             idx += 1
-            d.ellipse([px - 2.6, py - 2.6, px + 2.6, py + 2.6], fill=col)
+            px = (cx - x + ox) * SS
+            py = (cy - y - oy) * SS
+            r = R_DOT * SS
+            td.ellipse([px - r, py - r, px + r, py + r], fill=col + (255,))
+    tile = tile.resize((w, h), Image.LANCZOS)
+    d._image.paste(tile, (x, y), tile)
     d.rectangle([x, y + h - 22, x + w, y + h], fill=(247, 241, 227))
     d.text((x + 8, y + h - 20), "LEFT 58    TOP 7    GOV 65",
            font=sans(9, bold=True), fill=NAVY)
